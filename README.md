@@ -4,20 +4,21 @@ Framework integrations for [Anima](https://docs.useanima.sh) — the AI agent id
 
 ## Available Integrations
 
-### Python
-
-| Package | Framework | Install |
-|---------|-----------|---------|
-| [anima-toolkit-openai](./python/openai-agents/) | OpenAI Agents SDK | `pip install anima-toolkit-openai` |
-| [anima-toolkit-langchain](./python/langchain/) | LangChain | `pip install anima-toolkit-langchain` |
-
 ### Node.js / TypeScript
 
 | Package | Framework | Install |
 |---------|-----------|---------|
-| [@anima-labs/toolkit-vercel-ai](./node/vercel-ai/) | Vercel AI SDK | `npm install @anima-labs/toolkit-vercel-ai` |
-| [@anima-labs/toolkit-codex](./codex/) | OpenAI Codex / Function Calling | `npm install @anima-labs/toolkit-codex` |
-| [@anima-labs/opencode-plugin](./opencode/) | OpenCode | `npm install @anima-labs/opencode-plugin` |
+| [@anima-labs/toolkit-langchain](./node/langchain/) | LangChain.js | `npm install @anima-labs/toolkit-langchain` |
+| [@anima-labs/toolkit-vercel-ai](./node/vercel-ai/) | Vercel AI SDK | not yet published |
+| [@anima-labs/toolkit-codex](./codex/) | OpenAI Codex / Function Calling | not yet published |
+| [@anima-labs/opencode-plugin](./opencode/) | OpenCode | not yet published |
+
+### Python
+
+| Package | Framework | Install |
+|---------|-----------|---------|
+| [anima-toolkit-openai](./python/openai-agents/) | OpenAI Agents SDK | not yet published |
+| [anima-toolkit-langchain](./python/langchain/) | LangChain | not yet published |
 
 ### Agent Platforms
 
@@ -30,37 +31,36 @@ Framework integrations for [Anima](https://docs.useanima.sh) — the AI agent id
 
 | Package | Protocol | Details |
 |---------|----------|---------|
-| [@anima-labs/mcp](https://github.com/anima-labs-ai/mcp) | Model Context Protocol | 133+ tools, stdio + HTTP transports |
+| [@anima-labs/mcp](https://github.com/anima-labs-ai/mcp) | Model Context Protocol | 50+ tools, stdio + HTTP transports |
 | [SKILL.md](https://github.com/anima-labs-ai/skill) | Claude Code Skill | Native Claude Code integration |
 
 ## Quick Example
 
-```python
-# OpenAI Agents SDK
-from anima_toolkit_openai import anima_tools
-from agents import Agent
-
-agent = Agent(
-    name="Email Assistant",
-    tools=anima_tools(),
-)
-```
-
 ```typescript
-// Vercel AI SDK
-import { animaTools } from "@anima-labs/toolkit-vercel-ai";
-import { generateText } from "ai";
+// LangChain.js
+import { createAgent } from "langchain";
+import { createAnimaTools } from "@anima-labs/toolkit-langchain";
 
-const result = await generateText({
-  model: openai("gpt-4o"),
-  tools: animaTools({ apiKey: process.env.ANIMA_API_KEY }),
-  prompt: "Send an email to hello@example.com",
+const agent = createAgent({
+  model: "openai:gpt-5",
+  tools: createAnimaTools(), // reads ANIMA_API_KEY / ANIMA_AGENT_ID
+});
+
+const result = await agent.invoke({
+  messages: [{ role: "user", content: "Check my inbox and summarize new mail." }],
 });
 ```
 
+A runnable end-to-end example (real email send + read-back through the tool
+interface) lives at [`node/langchain/examples/quickstart.ts`](./node/langchain/examples/quickstart.ts)
+and runs in CI against a mock API on every release.
+
 ## Unified Tool Surface
 
-All integrations expose the same capabilities across the full Anima platform:
+The integrations converge on a shared tool surface across the Anima platform.
+`@anima-labs/toolkit-langchain` currently ships the email tools (`get_agent`,
+`send_email`, `list_emails`, `get_email`); the rest of the surface below is the
+target for the remaining integrations:
 
 ### Agent Management
 - `create_agent` — Create a new AI agent with email identity

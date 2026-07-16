@@ -1,0 +1,68 @@
+{
+	"name": "@anima-labs/toolkit-langchain",
+	"version": "0.2.0",
+	"description": "Anima tools for LangChain.js — give your agents a real email identity (send, receive, read)",
+	"license": "MIT",
+	"author": "Anima Labs <support@useanima.sh>",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/anima-labs-ai/toolkit.git",
+		"directory": "node/langchain"
+	},
+	"homepage": "https://docs.useanima.sh",
+	"bugs": {
+		"url": "https://github.com/anima-labs-ai/toolkit/issues"
+	},
+	"keywords": [
+		"anima",
+		"langchain",
+		"langgraph",
+		"ai-agents",
+		"email",
+		"tools",
+		"agent-infrastructure"
+	],
+	"main": "./dist/index.js",
+	"module": "./dist/index.mjs",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"import": {
+				"types": "./dist/index.d.mts",
+				"default": "./dist/index.mjs"
+			},
+			"require": {
+				"types": "./dist/index.d.ts",
+				"default": "./dist/index.js"
+			}
+		}
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"scripts": {
+		"build": "tsup src/index.ts --format esm,cjs --dts --clean",
+		"typecheck": "tsc --noEmit",
+		"test": "bun test",
+		"example:mock": "bun examples/run-quickstart-mock.ts"
+	},
+	"engines": {
+		"node": ">=20"
+	},
+	"dependencies": {
+		"@anima-labs/sdk": "^0.5.0",
+		"zod": "^3.25.76 || ^4.0.0"
+	},
+	"peerDependencies": {
+		"@langchain/core": "^1.0.0"
+	},
+	"devDependencies": {
+		"@langchain/core": "^1.2.3",
+		"@types/bun": "^1.3.0",
+		"@types/node": "^25.5.0",
+		"tsup": "^8.3.5",
+		"typescript": "^5.7.0"
+	}
+}
