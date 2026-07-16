@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # The 2026-03 rebrand find-replace mangled `anima.emails` into the nonsense
+  # token matched below, and it shipped because nothing compiled or linted
+  # this repo. This gate makes that class of artifact unshippable. (The token
+  # is spelled with a bracketed dot everywhere in this file so the gate does
+  # not match itself.)
+  rebrand-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Forbid rebrand mangle artifacts
+        run: |
+          if grep -rn "useanima[.]shs" . --exclude-dir=.git --exclude-dir=node_modules; then
+            echo "Found the rebrand mangle artifact 'useanima[.]shs' (see matches above)."
+            exit 1
+          fi
+          echo "No rebrand mangle artifacts."
+
+  langchain:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: node/langchain
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Run tests
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+      # The docs quickstart must actually run, end to end, against a mock API.
+      - name: Run quickstart example (mock API)
+        run: bun run example:mock

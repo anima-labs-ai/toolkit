@@ -1,0 +1,74 @@
+name: Release
+
+# Per-package tags: langchain-v0.2.0 releases @anima-labs/toolkit-langchain.
+# Other toolkits get their own tag prefixes as they become publishable.
+on:
+  push:
+    tags:
+      - "langchain-v*"
+
+jobs:
+  publish-langchain:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: node/langchain
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Forbid rebrand mangle artifacts
+        working-directory: .
+        run: |
+          if grep -rn "useanima[.]shs" . --exclude-dir=.git --exclude-dir=node_modules; then
+            echo "Found the rebrand mangle artifact 'useanima[.]shs' (see matches above)."
+            exit 1
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Verify tag matches package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "langchain-v${PKG_VERSION}" ]; then
+            echo "Tag $TAG does not match package.json version ${PKG_VERSION} (expected langchain-v${PKG_VERSION})"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Run tests
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+      # Release gate: the shipped quickstart example must complete a full
+      # send -> receive -> read round-trip against a mock API.
+      - name: Run quickstart example (mock API)
+        run: bun run example:mock
+
+      # Trusted Publishing (OIDC) — no NPM_TOKEN. npm >= 11.5.1 exchanges the
+      # workflow's id-token for a short-lived credential and attaches provenance
+      # automatically. Requires an npm trusted publisher configured for
+      # @anima-labs/toolkit-langchain:
+      # GitHub Actions -> anima-labs-ai/toolkit -> release.yml.
+      - name: Publish to npm (trusted publishing)
+        run: |
+          npm install -g npm@latest
+          npm publish --access public
