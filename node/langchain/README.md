@@ -60,7 +60,7 @@ All tools are backed by live Anima API routes and throw on API errors so your ag
 
 ## Runnable example
 
-[`examples/quickstart.ts`](https://github.com/anima-labs-ai/toolkit/blob/main/node/langchain/examples/quickstart.ts) performs a full round-trip — the agent emails itself and reads the message back — using only the tool interface (no model key needed). It runs in this repo's CI against a mock API on every release.
+[`examples/quickstart.ts`](https://github.com/anima-labs-ai/toolkit/blob/main/node/langchain/examples/quickstart.ts) sends a real email to an address you choose (`ANIMA_TO`) and reads it back from the agent's outbox — using only the tool interface (no model key needed). Anima blocks sending to the agent's own addresses server-side (anti-loop guard), so point it at your personal inbox and watch the email arrive. It runs in this repo's CI against a mock API on every release.
 
 ## Docs
 
