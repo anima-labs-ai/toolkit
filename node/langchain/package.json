@@ -1,6 +1,6 @@
 {
 	"name": "@anima-labs/toolkit-langchain",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Anima tools for LangChain.js — give your agents a real email identity (send, receive, read)",
 	"license": "MIT",
 	"author": "Anima Labs <support@useanima.sh>",
