@@ -18,10 +18,11 @@ export const animaTools: ChatCompletionTool[] = [
 			parameters: {
 				type: "object",
 				properties: {
+					org_id: { type: "string", description: "Organization to create the agent under" },
 					name: { type: "string", description: "Display name for the agent" },
-					domain: { type: "string", description: "Optional custom domain" },
+					slug: { type: "string", description: "URL-safe identifier, unique within the organization" },
 				},
-				required: ["name"],
+				required: ["org_id", "name", "slug"],
 			},
 		},
 	},
@@ -172,14 +173,17 @@ export const animaTools: ChatCompletionTool[] = [
 		type: "function",
 		function: {
 			name: "provision_phone",
-			description: "Provision a phone number for an agent",
+			description:
+				"Provision a phone number for an agent. You cannot request a specific " +
+				"number — the carrier allocates one matching the area/country code.",
 			parameters: {
 				type: "object",
 				properties: {
 					agent_id: { type: "string", description: "Agent to provision phone for" },
-					number: { type: "string", description: "Phone number (E.164 format)" },
+					area_code: { type: "string", description: "Preferred area code, e.g. '415'" },
+					country_code: { type: "string", description: "ISO country code, e.g. 'US'" },
 				},
-				required: ["agent_id", "number"],
+				required: ["agent_id"],
 			},
 		},
 	},

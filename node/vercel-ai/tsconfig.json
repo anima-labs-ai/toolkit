@@ -12,6 +12,7 @@
 		"noEmitOnError": true,
 		"esModuleInterop": true,
 		"skipLibCheck": true,
+		"types": ["node"],
 		"forceConsistentCasingInFileNames": true
 	},
 	"include": ["src"],

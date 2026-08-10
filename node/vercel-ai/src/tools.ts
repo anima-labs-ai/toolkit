@@ -6,6 +6,16 @@ function getClient(apiKey?: string): Anima {
 	return new Anima({ apiKey: apiKey ?? process.env.ANIMA_API_KEY });
 }
 
+const SNIPPET_LENGTH = 200;
+
+/**
+ * MessageOutput has no `snippet` field, so derive one from the body rather
+ * than advertising a property the SDK never returns.
+ */
+function snippet(body: string | null | undefined): string {
+	return (body ?? "").split(/\s+/).join(" ").trim().slice(0, SNIPPET_LENGTH);
+}
+
 export interface AnimaToolsConfig {
 	apiKey?: string;
 }
@@ -40,12 +50,14 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				limit: z.number().optional().default(20).describe("Max number of messages"),
 			}),
 			execute: async ({ agentId, limit }) => {
-				const messages = await client.messages.list({ agentId, limit });
-				return messages.data.map((m) => ({
+				// Awaiting the PageIterator yields the first page. Async-iterating it
+				// would walk every page and quietly ignore `limit`.
+				const page = await client.messages.list({ agentId, limit });
+				return page.items.map((m) => ({
 					id: m.id,
 					from: m.fromAddress,
 					subject: m.subject,
-					snippet: m.snippet,
+					snippet: snippet(m.body),
 					date: m.createdAt,
 				}));
 			},
@@ -54,11 +66,10 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 		get_message: tool({
 			description: "Get a specific message by ID",
 			parameters: z.object({
-				agentId: z.string().describe("The agent whose inbox contains the message"),
 				messageId: z.string().describe("The message ID to retrieve"),
 			}),
-			execute: async ({ agentId, messageId }) => {
-				const m = await client.messages.get({ agentId, messageId });
+			execute: async ({ messageId }) => {
+				const m = await client.messages.get(messageId);
 				return {
 					id: m.id,
 					from: m.fromAddress,
@@ -78,16 +89,15 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				limit: z.number().optional().default(10).describe("Max number of results"),
 			}),
 			execute: async ({ agentId, query, limit }) => {
-				const results = await client.messages.search({
-					agentId,
-					query,
-					limit,
+				const results = await client.messages.search(query, {
+					filters: { agentId },
+					pagination: { limit },
 				});
-				return results.data.map((m) => ({
+				return results.items.map((m) => ({
 					id: m.id,
 					from: m.fromAddress,
 					subject: m.subject,
-					snippet: m.snippet,
+					snippet: snippet(m.body),
 				}));
 			},
 		}),
@@ -95,12 +105,19 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 		create_agent: tool({
 			description: "Create a new Anima agent with an email inbox",
 			parameters: z.object({
+				orgId: z.string().describe("The organization to create the agent under"),
 				name: z.string().describe("Display name for the agent"),
-				domain: z.string().optional().describe("Optional custom domain for the agent's email"),
+				slug: z.string().describe("URL-safe identifier, unique within the organization"),
 			}),
-			execute: async ({ name, domain }) => {
-				const agent = await client.agents.create({ name, domain });
-				return { id: agent.id, name: agent.name, email: agent.email };
+			execute: async ({ orgId, name, slug }) => {
+				const agent = await client.agents.create({ orgId, name, slug });
+				return {
+					id: agent.id,
+					name: agent.name,
+					slug: agent.slug,
+					status: agent.status,
+					emails: agent.emailIdentities.map((e) => e.email),
+				};
 			},
 		}),
 
@@ -110,11 +127,13 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				limit: z.number().optional().default(20).describe("Max number of agents"),
 			}),
 			execute: async ({ limit }) => {
-				const agents = await client.agents.list({ limit });
-				return agents.data.map((a) => ({
+				const page = await client.agents.list({ limit });
+				return page.items.map((a) => ({
 					id: a.id,
 					name: a.name,
-					email: a.email,
+					slug: a.slug,
+					status: a.status,
+					emails: a.emailIdentities.map((e) => e.email),
 				}));
 			},
 		}),
@@ -143,8 +162,16 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				uris: z.array(z.string()).optional().describe("Associated URIs"),
 				notes: z.string().optional().describe("Free-form notes"),
 			}),
-			execute: async ({ agentId, name, type, ...rest }) => {
-				const cred = await client.vault.createCredential({ agentId, name, type, ...rest });
+			execute: async ({ agentId, name, type, username, password, uris, notes }) => {
+				// The SDK groups login fields under `login` rather than accepting
+				// username/password/uris at the top level.
+				const cred = await client.vault.createCredential({
+					agentId,
+					name,
+					type,
+					login: { username, password, uris: uris?.map((uri) => ({ uri })) },
+					notes,
+				});
 				return { id: cred.id, name: cred.name, type: cred.type };
 			},
 		}),
@@ -156,8 +183,13 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				credentialId: z.string().describe("The credential ID to retrieve"),
 			}),
 			execute: async ({ agentId, credentialId }) => {
-				const cred = await client.vault.getCredential({ agentId, credentialId });
-				return { id: cred.id, name: cred.name, type: cred.type, username: cred.username };
+				const cred = await client.vault.getCredential(credentialId, agentId);
+				return {
+					id: cred.id,
+					name: cred.name,
+					type: cred.type,
+					username: cred.login?.username ?? null,
+				};
 			},
 		}),
 
@@ -167,8 +199,8 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				agentId: z.string().describe("The agent whose vault to list"),
 			}),
 			execute: async ({ agentId }) => {
-				const creds = await client.vault.list({ agentId });
-				return creds.map((c) => ({ id: c.id, name: c.name, type: c.type }));
+				const { items } = await client.vault.listCredentials({ agentId });
+				return items.map((c) => ({ id: c.id, name: c.name, type: c.type }));
 			},
 		}),
 
@@ -179,21 +211,29 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 			}),
 			execute: async ({ length }) => {
 				const result = await client.vault.generatePassword({ length });
-				return { password: result.value };
+				return { password: result.password };
 			},
 		}),
 
 		// --- Phone / SMS ---
 
 		provision_phone: tool({
-			description: "Provision a phone number for an agent",
+			description:
+				"Provision a phone number for an agent. You cannot request a specific " +
+				"number — the carrier allocates one matching the area/country code.",
 			parameters: z.object({
 				agentId: z.string().describe("The agent to provision a phone for"),
-				number: z.string().describe("Phone number to provision (E.164 format)"),
+				areaCode: z.string().optional().describe("Preferred area code, e.g. '415'"),
+				countryCode: z.string().optional().describe("ISO country code, e.g. 'US'"),
 			}),
-			execute: async ({ agentId, number }) => {
-				const phone = await client.phone.provision({ agentId, number });
-				return { number: phone.number, status: phone.status };
+			execute: async ({ agentId, areaCode, countryCode }) => {
+				const phone = await client.phones.provision({ agentId, areaCode, countryCode });
+				return {
+					id: phone.id,
+					phoneNumber: phone.phoneNumber,
+					tenDlcStatus: phone.tenDlcStatus,
+					isPrimary: phone.isPrimary,
+				};
 			},
 		}),
 
@@ -205,7 +245,7 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				body: z.string().describe("SMS message text"),
 			}),
 			execute: async ({ agentId, to, body }) => {
-				const msg = await client.phone.sendSms({ agentId, to, body });
+				const msg = await client.messages.sendSms({ agentId, to, body });
 				return { messageId: msg.id, status: "sent" };
 			},
 		}),
@@ -216,8 +256,13 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				agentId: z.string().describe("The agent whose phone numbers to list"),
 			}),
 			execute: async ({ agentId }) => {
-				const phones = await client.phone.list({ agentId });
-				return phones.data.map((p) => ({ number: p.number, status: p.status }));
+				const { items } = await client.phones.list({ agentId });
+				return items.map((p) => ({
+					id: p.id,
+					phoneNumber: p.phoneNumber,
+					tenDlcStatus: p.tenDlcStatus,
+					isPrimary: p.isPrimary,
+				}));
 			},
 		}),
 
@@ -255,8 +300,8 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				type: z.enum(["BILLING", "SHIPPING", "MAILING", "REGISTERED"]).optional().describe("Filter by type"),
 			}),
 			execute: async ({ agentId, type }) => {
-				const addrs = await client.addresses.list({ agentId, type });
-				return addrs.data.map((a) => ({
+				const { items } = await client.addresses.list({ agentId, type });
+				return items.map((a) => ({
 					id: a.id, type: a.type, street1: a.street1,
 					city: a.city, state: a.state, country: a.country,
 					validated: a.validated,
@@ -271,8 +316,12 @@ export function animaTools(config: AnimaToolsConfig = {}) {
 				addressId: z.string().describe("The address ID to validate"),
 			}),
 			execute: async ({ agentId, addressId }) => {
-				const result = await client.addresses.validate({ agentId, addressId });
-				return { valid: result.valid, confidence: result.confidence };
+				const result = await client.addresses.validate(addressId, agentId);
+				return {
+					valid: result.valid,
+					errors: result.errors,
+					normalizedAddress: result.normalizedAddress,
+				};
 			},
 		}),
 	};

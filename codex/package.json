@@ -14,16 +14,24 @@
     "directory": "codex"
   },
   "keywords": [
-    "anima", "codex", "openai", "ai-agent", "email",
-    "vault", "phone", "sms", "tools"
+    "anima",
+    "codex",
+    "openai",
+    "ai-agent",
+    "email",
+    "vault",
+    "phone",
+    "sms",
+    "tools"
   ],
-  "dependencies": {
-    "@anima-labs/sdk": "^0.9.0"
-  },
   "peerDependencies": {
     "openai": ">=4.0.0"
   },
   "devDependencies": {
+    "@types/node": "^22",
     "typescript": "^5.7.0"
+  },
+  "scripts": {
+    "typecheck": "tsc"
   }
 }

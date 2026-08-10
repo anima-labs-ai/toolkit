@@ -23,11 +23,16 @@ export const animaPlugin: Plugin = async (ctx) => {
 			create_agent: tool({
 				description: "Create a new Anima AI agent with an email inbox",
 				args: {
+					org_id: tool.schema.string().describe("Organization to create the agent under"),
 					name: tool.schema.string().describe("Display name for the agent"),
-					domain: tool.schema.string().optional().describe("Optional custom domain"),
+					slug: tool.schema.string().describe("URL-safe identifier, unique within the organization"),
 				},
 				async execute(args) {
-					const agent = await anima.agents.create({ name: args.name, domain: args.domain });
+					const agent = await anima.agents.create({
+						orgId: args.org_id,
+						name: args.name,
+						slug: args.slug,
+					});
 					return JSON.stringify(agent, null, 2);
 				},
 			}),
@@ -53,7 +58,7 @@ export const animaPlugin: Plugin = async (ctx) => {
 					body: tool.schema.string().describe("Email body (plain text or HTML)"),
 				},
 				async execute(args) {
-					const result = await useanima.shs.send({
+					const result = await anima.messages.sendEmail({
 						agentId: args.agent_id,
 						to: args.to.split(",").map((e) => e.trim()),
 						subject: args.subject,
@@ -86,10 +91,9 @@ export const animaPlugin: Plugin = async (ctx) => {
 					limit: tool.schema.number().optional().describe("Max results"),
 				},
 				async execute(args) {
-					const results = await anima.messages.search({
-						agentId: args.agent_id,
-						query: args.query,
-						limit: args.limit,
+					const results = await anima.messages.search(args.query, {
+						filters: { agentId: args.agent_id },
+						pagination: { limit: args.limit },
 					});
 					return JSON.stringify(results, null, 2);
 				},
@@ -119,13 +123,15 @@ export const animaPlugin: Plugin = async (ctx) => {
 					notes: tool.schema.string().optional().describe("Free-form notes"),
 				},
 				async execute(args) {
-					const cred = await anima.vault.storeCredential({
+					const cred = await anima.vault.createCredential({
 						agentId: args.agent_id,
 						name: args.name,
 						type: args.type,
-						username: args.username,
-						password: args.password,
-						uris: args.uris?.split(",").map((u) => u.trim()),
+						login: {
+							username: args.username,
+							password: args.password,
+							uris: args.uris?.split(",").map((u) => ({ uri: u.trim() })),
+						},
 						notes: args.notes,
 					});
 					return JSON.stringify(cred, null, 2);
@@ -139,7 +145,7 @@ export const animaPlugin: Plugin = async (ctx) => {
 					credential_id: tool.schema.string().describe("Credential ID"),
 				},
 				async execute(args) {
-					const cred = await anima.vault.getCredential(args.agent_id, args.credential_id);
+					const cred = await anima.vault.getCredential(args.credential_id, args.agent_id);
 					return JSON.stringify(cred, null, 2);
 				},
 			}),
@@ -168,12 +174,20 @@ export const animaPlugin: Plugin = async (ctx) => {
 
 			// --- Phone / SMS ---
 			provision_phone: tool({
-				description: "Provision a phone number for an agent",
+				description:
+					"Provision a phone number for an agent. You cannot request a specific " +
+					"number — the carrier allocates one matching the area/country code.",
 				args: {
 					agent_id: tool.schema.string().describe("Agent to provision phone for"),
+					area_code: tool.schema.string().optional().describe("Preferred area code, e.g. '415'"),
+					country_code: tool.schema.string().optional().describe("ISO country code, e.g. 'US'"),
 				},
 				async execute(args) {
-					const phone = await anima.phones.provision({ agentId: args.agent_id });
+					const phone = await anima.phones.provision({
+						agentId: args.agent_id,
+						areaCode: args.area_code,
+						countryCode: args.country_code,
+					});
 					return JSON.stringify(phone, null, 2);
 				},
 			}),
@@ -186,7 +200,7 @@ export const animaPlugin: Plugin = async (ctx) => {
 					body: tool.schema.string().describe("SMS text"),
 				},
 				async execute(args) {
-					const result = await anima.phones.sendSms({
+					const result = await anima.messages.sendSms({
 						agentId: args.agent_id,
 						to: args.to,
 						body: args.body,
@@ -258,9 +272,7 @@ export const animaPlugin: Plugin = async (ctx) => {
 					address_id: tool.schema.string().describe("Address ID to validate"),
 				},
 				async execute(args) {
-					const result = await anima.addresses.validate(args.address_id, {
-						agentId: args.agent_id,
-					});
+					const result = await anima.addresses.validate(args.address_id, args.agent_id);
 					return JSON.stringify(result, null, 2);
 				},
 			}),
