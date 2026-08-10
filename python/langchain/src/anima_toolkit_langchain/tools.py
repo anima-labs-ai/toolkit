@@ -69,7 +69,7 @@ class GetMessageTool(BaseTool):
 
     def _run(self, agent_id: str, message_id: str) -> dict:
         client = _get_client()
-        m = client.messages.get(agent_id=agent_id, message_id=message_id)
+        m = client.messages.get(message_id=message_id)
         return {
             "id": m.id,
             "from": m.from_address,
@@ -220,7 +220,7 @@ class ListCredentialsTool(BaseTool):
 
     def _run(self, agent_id: str) -> list[dict]:
         client = _get_client()
-        creds = client.vault.list(agent_id=agent_id)
+        creds = client.vault.list_credentials(agent_id=agent_id)
         return [
             {"id": c.id, "name": c.name, "type": c.type}
             for c in creds
@@ -249,17 +249,32 @@ class GeneratePasswordTool(BaseTool):
 
 class ProvisionPhoneInput(BaseModel):
     agent_id: str = Field(description="The agent to provision a phone for")
-    number: str = Field(description="Phone number to provision (E.164 format)")
+    area_code: Optional[str] = Field(
+        default=None, description="Preferred area code, e.g. '415'"
+    )
+    country_code: Optional[str] = Field(
+        default=None, description="ISO country code, e.g. 'US'"
+    )
 
 
 class ProvisionPhoneTool(BaseTool):
     name: str = "provision_phone"
-    description: str = "Provision a phone number for an agent"
+    description: str = (
+        "Provision a phone number for an agent. You cannot request a specific "
+        "number — the carrier allocates one matching the area/country code."
+    )
     args_schema: Type[BaseModel] = ProvisionPhoneInput
 
-    def _run(self, agent_id: str, number: str) -> dict:
+    def _run(
+        self,
+        agent_id: str,
+        area_code: Optional[str] = None,
+        country_code: Optional[str] = None,
+    ) -> dict:
         client = _get_client()
-        phone = client.phone.provision(agent_id=agent_id, number=number)
+        phone = client.phones.provision(
+            agent_id=agent_id, area_code=area_code, country_code=country_code
+        )
         return {"number": phone.number, "status": phone.status}
 
 
@@ -276,7 +291,7 @@ class SendSmsTool(BaseTool):
 
     def _run(self, agent_id: str, to: str, body: str) -> str:
         client = _get_client()
-        msg = client.phone.send_sms(agent_id=agent_id, to=to, body=body)
+        msg = client.messages.send_sms(agent_id=agent_id, to=to, body=body)
         return f"SMS sent. Message ID: {msg.id}"
 
 
@@ -291,7 +306,7 @@ class ListPhonesTool(BaseTool):
 
     def _run(self, agent_id: str) -> list[dict]:
         client = _get_client()
-        phones = client.phone.list(agent_id=agent_id)
+        phones = client.phones.list(agent_id=agent_id)
         return [
             {"number": p.number, "status": p.status}
             for p in phones.data

@@ -76,7 +76,7 @@ def get_message(
         message_id: The message ID to retrieve.
     """
     client = _get_client(api_key)
-    m = client.messages.get(agent_id=agent_id, message_id=message_id)
+    m = client.messages.get(message_id=message_id)
     return {
         "id": m.id,
         "from": m.from_address,
@@ -245,7 +245,7 @@ def list_credentials(
         agent_id: The agent whose vault to list.
     """
     client = _get_client(api_key)
-    creds = client.vault.list(agent_id=agent_id)
+    creds = client.vault.list_credentials(agent_id=agent_id)
     return [{"id": c.id, "name": c.name, "type": c.type} for c in creds]
 
 
@@ -272,17 +272,24 @@ def generate_password(
 @function_tool
 def provision_phone(
     agent_id: str,
-    number: str,
+    area_code: Optional[str] = None,
+    country_code: Optional[str] = None,
     api_key: Optional[str] = None,
 ) -> dict:
     """Provision a phone number for an agent.
 
+    You cannot request a specific number — the carrier allocates one matching
+    the area/country code.
+
     Args:
         agent_id: The agent to provision a phone for.
-        number: Phone number to provision (E.164 format).
+        area_code: Preferred area code, e.g. '415'.
+        country_code: ISO country code, e.g. 'US'.
     """
     client = _get_client(api_key)
-    phone = client.phone.provision(agent_id=agent_id, number=number)
+    phone = client.phones.provision(
+        agent_id=agent_id, area_code=area_code, country_code=country_code
+    )
     return {"number": phone.number, "status": phone.status}
 
 
@@ -301,7 +308,7 @@ def send_sms(
         body: SMS message text.
     """
     client = _get_client(api_key)
-    msg = client.phone.send_sms(agent_id=agent_id, to=to, body=body)
+    msg = client.messages.send_sms(agent_id=agent_id, to=to, body=body)
     return f"SMS sent. Message ID: {msg.id}"
 
 
@@ -316,7 +323,7 @@ def list_phones(
         agent_id: The agent whose phone numbers to list.
     """
     client = _get_client(api_key)
-    phones = client.phone.list(agent_id=agent_id)
+    phones = client.phones.list(agent_id=agent_id)
     return [{"number": p.number, "status": p.status} for p in phones.data]
 
 
