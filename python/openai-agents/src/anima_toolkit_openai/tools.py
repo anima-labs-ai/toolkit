@@ -1,14 +1,10 @@
 from __future__ import annotations
 
-import os
 from typing import Optional
 
 from agents import function_tool
-from anima import Anima
-
-
-def _get_client(api_key: Optional[str] = None) -> Anima:
-    return Anima(api_key=api_key or os.environ.get("ANIMA_API_KEY"))
+from anima_toolkit_core import get_client
+from anima_toolkit_core import operations as ops
 
 
 @function_tool
@@ -27,14 +23,9 @@ def send_email(
         subject: Email subject line.
         body: Email body text.
     """
-    client = _get_client(api_key)
-    result = client.messages.send_email(
-        agent_id=agent_id,
-        to=to,
-        subject=subject,
-        body=body,
+    return ops.send_email(
+        get_client(api_key), agent_id=agent_id, to=to, subject=subject, body=body
     )
-    return f"Email sent. Message ID: {result.id}"
 
 
 @function_tool
@@ -49,42 +40,20 @@ def list_messages(
         agent_id: The agent whose inbox to read.
         limit: Max number of messages to return.
     """
-    client = _get_client(api_key)
-    messages = client.messages.list(agent_id=agent_id, limit=limit)
-    return [
-        {
-            "id": m.id,
-            "from": m.from_address,
-            "subject": m.subject,
-            "snippet": m.snippet,
-            "date": m.created_at,
-        }
-        for m in messages.data
-    ]
+    return ops.list_messages(get_client(api_key), agent_id=agent_id, limit=limit)
 
 
 @function_tool
 def get_message(
-    agent_id: str,
     message_id: str,
     api_key: Optional[str] = None,
 ) -> dict:
     """Get a specific message by ID.
 
     Args:
-        agent_id: The agent whose inbox contains the message.
         message_id: The message ID to retrieve.
     """
-    client = _get_client(api_key)
-    m = client.messages.get(message_id=message_id)
-    return {
-        "id": m.id,
-        "from": m.from_address,
-        "to": m.to_address,
-        "subject": m.subject,
-        "body": m.body,
-        "date": m.created_at,
-    }
+    return ops.get_message(get_client(api_key), message_id=message_id)
 
 
 @function_tool
@@ -101,40 +70,26 @@ def search_messages(
         query: Search query string.
         limit: Max number of results to return.
     """
-    client = _get_client(api_key)
-    results = client.messages.search(
-        agent_id=agent_id, query=query, limit=limit
+    return ops.search_messages(
+        get_client(api_key), agent_id=agent_id, query=query, limit=limit
     )
-    return [
-        {
-            "id": m.id,
-            "from": m.from_address,
-            "subject": m.subject,
-            "snippet": m.snippet,
-        }
-        for m in results.data
-    ]
 
 
 @function_tool
 def create_agent(
+    org_id: str,
     name: str,
-    domain: Optional[str] = None,
+    slug: str,
     api_key: Optional[str] = None,
 ) -> dict:
     """Create a new Anima agent with an email inbox.
 
     Args:
+        org_id: The organization to create the agent under.
         name: Display name for the agent.
-        domain: Optional custom domain for the agent's email.
+        slug: URL-safe identifier, unique within the organization.
     """
-    client = _get_client(api_key)
-    agent = client.agents.create(name=name, domain=domain)
-    return {
-        "id": agent.id,
-        "name": agent.name,
-        "email": agent.email,
-    }
+    return ops.create_agent(get_client(api_key), org_id=org_id, name=name, slug=slug)
 
 
 @function_tool
@@ -147,12 +102,7 @@ def list_agents(
     Args:
         limit: Max number of agents to return.
     """
-    client = _get_client(api_key)
-    agents = client.agents.list(limit=limit)
-    return [
-        {"id": a.id, "name": a.name, "email": a.email}
-        for a in agents.data
-    ]
+    return ops.list_agents(get_client(api_key), limit=limit)
 
 
 # ---------------------------------------------------------------------------
@@ -167,9 +117,7 @@ def provision_vault(agent_id: str, api_key: Optional[str] = None) -> str:
     Args:
         agent_id: The agent to provision a vault for.
     """
-    client = _get_client(api_key)
-    client.vault.provision(agent_id=agent_id)
-    return f"Vault provisioned for agent {agent_id}"
+    return ops.provision_vault(get_client(api_key), agent_id=agent_id)
 
 
 @function_tool
@@ -194,44 +142,29 @@ def store_credential(
         uris: Associated URIs.
         notes: Free-form notes.
     """
-    client = _get_client(api_key)
-    kwargs = {}
-    if username is not None:
-        kwargs["username"] = username
-    if password is not None:
-        kwargs["password"] = password
-    if uris is not None:
-        kwargs["uris"] = uris
-    if notes is not None:
-        kwargs["notes"] = notes
-    cred = client.vault.create_credential(
-        agent_id=agent_id, name=name, type=type, **kwargs
+    return ops.store_credential(
+        get_client(api_key),
+        agent_id=agent_id,
+        name=name,
+        type=type,
+        username=username,
+        password=password,
+        uris=uris,
+        notes=notes,
     )
-    return {"id": cred.id, "name": cred.name, "type": cred.type}
 
 
 @function_tool
 def get_credential(
-    agent_id: str,
     credential_id: str,
     api_key: Optional[str] = None,
 ) -> dict:
-    """Retrieve a credential from the agent's vault.
+    """Retrieve a credential from an agent's vault.
 
     Args:
-        agent_id: The agent whose vault to read from.
         credential_id: The credential ID to retrieve.
     """
-    client = _get_client(api_key)
-    cred = client.vault.get_credential(
-        agent_id=agent_id, credential_id=credential_id
-    )
-    return {
-        "id": cred.id,
-        "name": cred.name,
-        "type": cred.type,
-        "username": getattr(cred, "username", None),
-    }
+    return ops.get_credential(get_client(api_key), credential_id=credential_id)
 
 
 @function_tool
@@ -244,9 +177,7 @@ def list_credentials(
     Args:
         agent_id: The agent whose vault to list.
     """
-    client = _get_client(api_key)
-    creds = client.vault.list_credentials(agent_id=agent_id)
-    return [{"id": c.id, "name": c.name, "type": c.type} for c in creds]
+    return ops.list_credentials(get_client(api_key), agent_id=agent_id)
 
 
 @function_tool
@@ -259,9 +190,7 @@ def generate_password(
     Args:
         length: Password length.
     """
-    client = _get_client(api_key)
-    result = client.vault.generate_password(length=length)
-    return result.value
+    return ops.generate_password(get_client(api_key), length=length)
 
 
 # ---------------------------------------------------------------------------
@@ -286,11 +215,12 @@ def provision_phone(
         area_code: Preferred area code, e.g. '415'.
         country_code: ISO country code, e.g. 'US'.
     """
-    client = _get_client(api_key)
-    phone = client.phones.provision(
-        agent_id=agent_id, area_code=area_code, country_code=country_code
+    return ops.provision_phone(
+        get_client(api_key),
+        agent_id=agent_id,
+        area_code=area_code,
+        country_code=country_code,
     )
-    return {"number": phone.number, "status": phone.status}
 
 
 @function_tool
@@ -307,9 +237,7 @@ def send_sms(
         to: Recipient phone number (E.164 format).
         body: SMS message text.
     """
-    client = _get_client(api_key)
-    msg = client.messages.send_sms(agent_id=agent_id, to=to, body=body)
-    return f"SMS sent. Message ID: {msg.id}"
+    return ops.send_sms(get_client(api_key), agent_id=agent_id, to=to, body=body)
 
 
 @function_tool
@@ -322,9 +250,7 @@ def list_phones(
     Args:
         agent_id: The agent whose phone numbers to list.
     """
-    client = _get_client(api_key)
-    phones = client.phones.list(agent_id=agent_id)
-    return [{"number": p.number, "status": p.status} for p in phones.data]
+    return ops.list_phones(get_client(api_key), agent_id=agent_id)
 
 
 # ---------------------------------------------------------------------------
@@ -358,21 +284,18 @@ def create_address(
         street2: Street address line 2.
         label: Optional label (e.g. 'Office').
     """
-    client = _get_client(api_key)
-    kwargs = {}
-    if street2 is not None:
-        kwargs["street2"] = street2
-    if label is not None:
-        kwargs["label"] = label
-    addr = client.addresses.create(
-        agent_id=agent_id, type=type, street1=street1, city=city,
-        state=state, postal_code=postal_code, country=country, **kwargs
+    return ops.create_address(
+        get_client(api_key),
+        agent_id=agent_id,
+        type=type,
+        street1=street1,
+        city=city,
+        state=state,
+        postal_code=postal_code,
+        country=country,
+        street2=street2,
+        label=label,
     )
-    return {
-        "id": addr.id, "type": addr.type, "street1": addr.street1,
-        "city": addr.city, "state": addr.state, "country": addr.country,
-        "validated": addr.validated,
-    }
 
 
 @function_tool
@@ -387,16 +310,7 @@ def list_addresses(
         agent_id: The agent whose addresses to list.
         type: Optional filter by type (BILLING, SHIPPING, etc.).
     """
-    client = _get_client(api_key)
-    addrs = client.addresses.list(agent_id=agent_id, type=type)
-    return [
-        {
-            "id": a.id, "type": a.type, "street1": a.street1,
-            "city": a.city, "state": a.state, "country": a.country,
-            "validated": a.validated,
-        }
-        for a in addrs.data
-    ]
+    return ops.list_addresses(get_client(api_key), agent_id=agent_id, type=type)
 
 
 @function_tool
@@ -411,14 +325,9 @@ def validate_address(
         agent_id: The agent who owns the address.
         address_id: The address ID to validate.
     """
-    client = _get_client(api_key)
-    result = client.addresses.validate(
-        agent_id=agent_id, address_id=address_id
+    return ops.validate_address(
+        get_client(api_key), agent_id=agent_id, address_id=address_id
     )
-    return {
-        "valid": result.valid,
-        "confidence": result.confidence,
-    }
 
 
 # ---------------------------------------------------------------------------

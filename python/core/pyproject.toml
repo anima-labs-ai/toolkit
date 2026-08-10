@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "anima-labs-toolkit-core"
+version = "0.1.0"
+description = "Framework-agnostic Anima operations shared by the Anima toolkits"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "anima-labs>=0.10.0,<0.11.0",
+]
+
+[project.urls]
+Homepage = "https://docs.useanima.sh"
+Repository = "https://github.com/anima-labs-ai/toolkit"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/anima_toolkit_core"]

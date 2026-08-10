@@ -11,6 +11,9 @@ Framework integrations for [Anima](https://docs.useanima.sh) — the AI agent id
 | [anima-labs-toolkit-openai](./python/openai-agents/) | OpenAI Agents SDK | `pip install anima-labs-toolkit-openai` |
 | [anima-labs-toolkit-langchain](./python/langchain/) | LangChain | `pip install anima-labs-toolkit-langchain` |
 
+Both Python packages are thin framework adapters over
+[anima-labs-toolkit-core](./python/core/), which holds the shared SDK calls.
+
 ### Node.js / TypeScript
 
 | Package | Framework | Install |

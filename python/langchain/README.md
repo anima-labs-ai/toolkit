@@ -39,12 +39,23 @@ print(result["output"])
 
 | Tool | Description |
 |------|-------------|
-| `SendEmailTool` | Send an email from an agent inbox |
-| `ListMessagesTool` | List messages in an inbox |
-| `GetMessageTool` | Get a specific message by ID |
-| `SearchMessagesTool` | Search messages in an inbox |
-| `CreateAgentTool` | Create a new agent with an email inbox |
-| `ListAgentsTool` | List existing agents |
+| `send_email` | Send an email from an agent inbox |
+| `list_messages` | List messages in an inbox |
+| `get_message` | Get a specific message by ID |
+| `search_messages` | Search messages in an inbox |
+| `create_agent` | Create a new agent with an email inbox |
+| `list_agents` | List existing agents |
+| `provision_vault` | Provision an encrypted credential vault |
+| `store_credential` | Store an encrypted credential |
+| `get_credential` | Retrieve a credential |
+| `list_credentials` | List credentials in a vault |
+| `generate_password` | Generate a strong random password |
+| `provision_phone` | Provision a phone number |
+| `send_sms` | Send an SMS from an agent's number |
+| `list_phones` | List an agent's phone numbers |
+| `create_address` | Create a billing/shipping/mailing address |
+| `list_addresses` | List an agent's addresses |
+| `validate_address` | Validate and standardize an address |
 
 ## Configuration
 
