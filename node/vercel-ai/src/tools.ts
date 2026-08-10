@@ -1,4 +1,4 @@
-import Anima from "@anima-labs/sdk";
+import { Anima } from "@anima-labs/sdk";
 import { tool } from "ai";
 import { z } from "zod";
 

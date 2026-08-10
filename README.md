@@ -8,8 +8,8 @@ Framework integrations for [Anima](https://docs.useanima.sh) — the AI agent id
 
 | Package | Framework | Install |
 |---------|-----------|---------|
-| [anima-toolkit-openai](./python/openai-agents/) | OpenAI Agents SDK | `pip install anima-toolkit-openai` |
-| [anima-toolkit-langchain](./python/langchain/) | LangChain | `pip install anima-toolkit-langchain` |
+| [anima-labs-toolkit-openai](./python/openai-agents/) | OpenAI Agents SDK | `pip install anima-labs-toolkit-openai` |
+| [anima-labs-toolkit-langchain](./python/langchain/) | LangChain | `pip install anima-labs-toolkit-langchain` |
 
 ### Node.js / TypeScript
 

@@ -1,11 +1,11 @@
-# anima-toolkit-langchain
+# anima-labs-toolkit-langchain
 
 Anima tools for [LangChain](https://python.langchain.com/). Provides LangChain `BaseTool` implementations that wrap the Anima SDK for email and agents.
 
 ## Installation
 
 ```bash
-pip install anima-toolkit-langchain
+pip install anima-labs-toolkit-langchain
 ```
 
 ## Quick Start
