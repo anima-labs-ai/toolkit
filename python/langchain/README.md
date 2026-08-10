@@ -43,6 +43,7 @@ print(result["output"])
 | `list_messages` | List messages in an inbox |
 | `get_message` | Get a specific message by ID |
 | `search_messages` | Search messages in an inbox |
+| `list_organizations` | List organizations you can create agents under |
 | `create_agent` | Create a new agent with an email inbox |
 | `list_agents` | List existing agents |
 | `provision_vault` | Provision an encrypted credential vault |

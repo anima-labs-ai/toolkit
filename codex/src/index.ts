@@ -13,6 +13,22 @@ export const animaTools: ChatCompletionTool[] = [
 	{
 		type: "function",
 		function: {
+			name: "list_organizations",
+			description:
+				"List organizations you can create agents under. Call this first if " +
+				"you need an org_id for create_agent.",
+			parameters: {
+				type: "object",
+				properties: {
+					limit: { type: "number", description: "Max organizations to return", default: 20 },
+				},
+				required: [],
+			},
+		},
+	},
+	{
+		type: "function",
+		function: {
 			name: "create_agent",
 			description: "Create a new Anima AI agent with an email inbox",
 			parameters: {
@@ -70,6 +86,20 @@ export const animaTools: ChatCompletionTool[] = [
 					limit: { type: "number", description: "Max messages", default: 20 },
 				},
 				required: ["agent_id"],
+			},
+		},
+	},
+	{
+		type: "function",
+		function: {
+			name: "get_message",
+			description: "Get a specific message by ID",
+			parameters: {
+				type: "object",
+				properties: {
+					message_id: { type: "string", description: "The message ID to retrieve" },
+				},
+				required: ["message_id"],
 			},
 		},
 	},

@@ -101,6 +101,22 @@ def search_messages(
 
 
 # ---------------------------------------------------------------------------
+# Organizations
+# ---------------------------------------------------------------------------
+
+
+def _organization_summary(o: Any) -> dict:
+    # Deliberately omits master_key. OrganizationOutput carries the org's
+    # master credential, and these summaries are returned to a model.
+    return {"id": o.id, "name": o.name, "slug": o.slug, "tier": o.tier}
+
+
+def list_organizations(client: Anima, *, limit: int = 20) -> list[dict]:
+    page = client.organizations.list(limit=limit)
+    return [_organization_summary(o) for o in page.items]
+
+
+# ---------------------------------------------------------------------------
 # Agents
 # ---------------------------------------------------------------------------
 

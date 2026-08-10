@@ -1,0 +1,17 @@
+{
+  "name": "@anima-labs/toolkit-repo",
+  "private": true,
+  "workspaces": [
+    "node/core",
+    "node/vercel-ai",
+    "codex",
+    "opencode"
+  ],
+  "scripts": {
+    "build": "bun run --filter '*' build",
+    "typecheck": "bun run --filter '*' typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

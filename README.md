@@ -22,6 +22,10 @@ Both Python packages are thin framework adapters over
 | [@anima-labs/toolkit-codex](./codex/) | OpenAI Codex / Function Calling | `npm install @anima-labs/toolkit-codex` |
 | [@anima-labs/opencode-plugin](./opencode/) | OpenCode | `npm install @anima-labs/opencode-plugin` |
 
+The Vercel AI and OpenCode packages are thin framework adapters over
+[@anima-labs/toolkit-core](./node/core/), which holds the shared SDK calls.
+`codex` is standalone — it ships tool schemas only and makes no SDK calls.
+
 ### Agent Platforms
 
 | Integration | Platform | Setup |
@@ -97,3 +101,20 @@ Full API reference and guides at **[docs.useanima.sh](https://docs.useanima.sh)*
 ## License
 
 MIT
+
+## Development
+
+```bash
+bun install                       # workspace install for all Node packages
+bun run --filter '*' build        # build node/core, then the adapters
+bun run typecheck                 # tsc across every Node package
+node scripts/check_tool_parity.mjs
+
+pip install ./python/core
+python scripts/check_sdk_contract.py python/core/src/anima_toolkit_core/operations.py
+```
+
+`check_sdk_contract.py` resolves every SDK call site against the installed
+`anima-labs` — arguments *and* the attributes read off return values. A
+toolkit is only correct relative to one SDK version, and a passing build
+proves neither half.

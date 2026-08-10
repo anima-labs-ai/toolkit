@@ -1,7 +1,7 @@
 {
   "name": "@anima-labs/opencode-plugin",
   "version": "0.1.0",
-  "description": "Anima plugin for OpenCode — agent identity tools (email, vault, phone, address)",
+  "description": "Anima plugin for OpenCode \u2014 agent identity tools (email, vault, phone, address)",
   "license": "MIT",
   "type": "module",
   "main": "./src/index.ts",
@@ -24,7 +24,8 @@
     "plugin"
   ],
   "dependencies": {
-    "@anima-labs/sdk": "^0.9.0"
+    "@anima-labs/sdk": "^0.9.0",
+    "@anima-labs/toolkit-core": "0.1.0"
   },
   "peerDependencies": {
     "@opencode-ai/plugin": ">=0.1.0"

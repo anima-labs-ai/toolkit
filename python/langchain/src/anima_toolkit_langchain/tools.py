@@ -38,6 +38,10 @@ class SearchMessagesInput(BaseModel):
     limit: int = Field(default=10, description="Max number of results")
 
 
+class ListOrganizationsInput(BaseModel):
+    limit: int = Field(default=20, description="Max number of organizations to return")
+
+
 class CreateAgentInput(BaseModel):
     org_id: str = Field(description="The organization to create the agent under")
     name: str = Field(description="Display name for the agent")
@@ -149,7 +153,14 @@ TOOL_SPECS: list[tuple[str, str, Type[BaseModel], Callable]] = [
         SearchMessagesInput,
         ops.search_messages,
     ),
-    # Agent
+    # Organization / Agent
+    (
+        "list_organizations",
+        "List organizations you can create agents under. Call this first if "
+        "you need an org_id for create_agent.",
+        ListOrganizationsInput,
+        ops.list_organizations,
+    ),
     (
         "create_agent",
         "Create a new Anima agent with an email inbox",

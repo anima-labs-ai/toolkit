@@ -76,6 +76,21 @@ def search_messages(
 
 
 @function_tool
+def list_organizations(
+    limit: int = 20,
+    api_key: Optional[str] = None,
+) -> list[dict]:
+    """List organizations you can create agents under.
+
+    Call this first if you need an org_id for create_agent.
+
+    Args:
+        limit: Max number of organizations to return.
+    """
+    return ops.list_organizations(get_client(api_key), limit=limit)
+
+
+@function_tool
 def create_agent(
     org_id: str,
     name: str,
@@ -340,7 +355,8 @@ ALL_TOOLS = [
     list_messages,
     get_message,
     search_messages,
-    # Agent
+    # Organization / Agent
+    list_organizations,
     create_agent,
     list_agents,
     # Vault
