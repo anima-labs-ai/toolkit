@@ -1,3 +1,6 @@
+import type { MessageOutput } from "@anima-labs/sdk";
+
+import { agentPayload as buildAgent, emailIdentity, messagePayload } from "../fixtures/anima-payloads";
 /**
  * CI gate: runs examples/quickstart.ts unchanged against a mock Anima API.
  *
@@ -22,30 +25,32 @@ let sentSubject: string | undefined;
 let sentBody: string | undefined;
 let outboxPolls = 0;
 
-function message(overrides: Record<string, unknown>): Record<string, unknown> {
-	return {
+function agentPayload() {
+	return buildAgent({
+		id: AGENT_ID,
+		name: "Quickstart Agent",
+		slug: "quickstart-agent",
+		orgId: "org_mock",
+		apiKeyPrefix: "ak_mock",
+		emailIdentities: [emailIdentity({ email: OWN_ADDRESS, localPart: "quickstart" })],
+	});
+}
+
+function message(overrides: Partial<MessageOutput>): MessageOutput {
+	const now = new Date().toISOString();
+	return messagePayload({
 		id: "msg_out_1",
 		agentId: AGENT_ID,
-		channel: "EMAIL",
-		direction: "OUTBOUND",
-		status: "SENT",
 		fromAddress: OWN_ADDRESS,
 		toAddress: RECIPIENT,
 		subject: sentSubject ?? null,
 		body: sentBody ?? "",
-		bodyHtml: null,
-		headers: null,
-		metadata: null,
 		threadId: "msg_out_1",
-		inReplyTo: null,
-		externalId: null,
-		sentAt: new Date().toISOString(),
-		receivedAt: null,
-		attachments: [],
-		createdAt: new Date().toISOString(),
-		updatedAt: new Date().toISOString(),
+		sentAt: now,
+		createdAt: now,
+		updatedAt: now,
 		...overrides,
-	};
+	});
 }
 
 const server = Bun.serve({
@@ -56,29 +61,7 @@ const server = Bun.serve({
 			return Response.json({ message: "Unauthorized" }, { status: 401 });
 		}
 		if (req.method === "GET" && url.pathname === `/v1/agents/${AGENT_ID}`) {
-			return Response.json({
-				id: AGENT_ID,
-				orgId: "org_mock",
-				name: "Quickstart Agent",
-				slug: "quickstart-agent",
-				status: "ACTIVE",
-				apiKeyPrefix: "ak_mock",
-				metadata: {},
-				emailIdentities: [
-					{
-						id: "ei_1",
-						email: OWN_ADDRESS,
-						domain: "agents.useanima.sh",
-						localPart: "quickstart",
-						isPrimary: true,
-						verified: true,
-						createdAt: new Date().toISOString(),
-					},
-				],
-				phoneIdentities: [],
-				createdAt: new Date().toISOString(),
-				updatedAt: new Date().toISOString(),
-			});
+			return Response.json(agentPayload());
 		}
 		if (req.method === "POST" && url.pathname === "/v1/messages/email") {
 			const body = (await req.json()) as { to: string[]; subject: string; body: string };
