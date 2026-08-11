@@ -13,15 +13,32 @@ export const animaTools: ChatCompletionTool[] = [
 	{
 		type: "function",
 		function: {
+			name: "list_organizations",
+			description:
+				"List organizations you can create agents under. Call this first if " +
+				"you need an org_id for create_agent.",
+			parameters: {
+				type: "object",
+				properties: {
+					limit: { type: "number", description: "Max organizations to return", default: 20 },
+				},
+				required: [],
+			},
+		},
+	},
+	{
+		type: "function",
+		function: {
 			name: "create_agent",
 			description: "Create a new Anima AI agent with an email inbox",
 			parameters: {
 				type: "object",
 				properties: {
+					org_id: { type: "string", description: "Organization to create the agent under" },
 					name: { type: "string", description: "Display name for the agent" },
-					domain: { type: "string", description: "Optional custom domain" },
+					slug: { type: "string", description: "URL-safe identifier, unique within the organization" },
 				},
-				required: ["name"],
+				required: ["org_id", "name", "slug"],
 			},
 		},
 	},
@@ -69,6 +86,20 @@ export const animaTools: ChatCompletionTool[] = [
 					limit: { type: "number", description: "Max messages", default: 20 },
 				},
 				required: ["agent_id"],
+			},
+		},
+	},
+	{
+		type: "function",
+		function: {
+			name: "get_message",
+			description: "Get a specific message by ID",
+			parameters: {
+				type: "object",
+				properties: {
+					message_id: { type: "string", description: "The message ID to retrieve" },
+				},
+				required: ["message_id"],
 			},
 		},
 	},
@@ -172,14 +203,17 @@ export const animaTools: ChatCompletionTool[] = [
 		type: "function",
 		function: {
 			name: "provision_phone",
-			description: "Provision a phone number for an agent",
+			description:
+				"Provision a phone number for an agent. You cannot request a specific " +
+				"number — the carrier allocates one matching the area/country code.",
 			parameters: {
 				type: "object",
 				properties: {
 					agent_id: { type: "string", description: "Agent to provision phone for" },
-					number: { type: "string", description: "Phone number (E.164 format)" },
+					area_code: { type: "string", description: "Preferred area code, e.g. '415'" },
+					country_code: { type: "string", description: "ISO country code, e.g. 'US'" },
 				},
-				required: ["agent_id", "number"],
+				required: ["agent_id"],
 			},
 		},
 	},

@@ -5,7 +5,7 @@
     "": {
       "name": "@anima-labs/toolkit-langchain",
       "dependencies": {
-        "@anima-labs/sdk": "^0.5.0",
+        "@anima-labs/sdk": "^0.9.0",
         "zod": "^3.25.76 || ^4.0.0",
       },
       "devDependencies": {
@@ -21,7 +21,7 @@
     },
   },
   "packages": {
-    "@anima-labs/sdk": ["@anima-labs/sdk@0.5.0", "", { "dependencies": { "ws": "^8.18.0" } }, "sha512-HAkI7NcZUGrDVp14cQG2/zd+qMyhxx4FFfr0/a3WsYFuVLYCpQzjvS0nO82KhAuJxq04sFMK6qhGlUGi1p3zoQ=="],
+    "@anima-labs/sdk": ["@anima-labs/sdk@0.9.0", "", { "dependencies": { "ws": "^8.18.0" } }, "sha512-ewvE0siqg+QggR2+q3m3yKQ/EyDi/4UDzJca8NuLBU14eP2BEWbcS9pM6C8/V1p2xscGLpgYMyFWRyvfpUAOiw=="],
 
     "@cfworker/json-schema": ["@cfworker/json-schema@4.1.1", "", {}, "sha512-gAmrUZSGtKc3AiBL71iNWxDsyUC5uMaKKGdvzYsBoTW/xi42JQHl7eKV2OYzCUqvc+D2RCcf7EXY2iCyFIk6og=="],
 

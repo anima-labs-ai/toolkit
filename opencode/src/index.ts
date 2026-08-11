@@ -5,9 +5,15 @@
  * email, phone/SMS, credential vault, and addresses.
  */
 
+import * as ops from "@anima-labs/toolkit-core";
+import { getClient } from "@anima-labs/toolkit-core";
 import type { Plugin } from "@opencode-ai/plugin";
 import { tool } from "@opencode-ai/plugin";
-import { Anima } from "@anima-labs/sdk";
+
+/** Tool results are strings in OpenCode; core returns structured data. */
+function json(value: unknown): string {
+	return JSON.stringify(value, null, 2);
+}
 
 export const animaPlugin: Plugin = async (ctx) => {
 	const apiKey = process.env.ANIMA_API_KEY;
@@ -15,20 +21,38 @@ export const animaPlugin: Plugin = async (ctx) => {
 		throw new Error("ANIMA_API_KEY environment variable is required");
 	}
 
-	const anima = new Anima({ apiKey });
+	const anima = getClient(apiKey);
 
 	return {
 		tool: {
-			// --- Agent ---
+			// --- Organization / Agent ---
+			list_organizations: tool({
+				description:
+					"List organizations you can create agents under. Call this first if " +
+					"you need an org_id for create_agent.",
+				args: {
+					limit: tool.schema.number().optional().describe("Max organizations to return"),
+				},
+				async execute(args) {
+					return json(await ops.listOrganizations(anima, { limit: args.limit }));
+				},
+			}),
+
 			create_agent: tool({
 				description: "Create a new Anima AI agent with an email inbox",
 				args: {
+					org_id: tool.schema.string().describe("Organization to create the agent under"),
 					name: tool.schema.string().describe("Display name for the agent"),
-					domain: tool.schema.string().optional().describe("Optional custom domain"),
+					slug: tool.schema.string().describe("URL-safe identifier, unique within the organization"),
 				},
 				async execute(args) {
-					const agent = await anima.agents.create({ name: args.name, domain: args.domain });
-					return JSON.stringify(agent, null, 2);
+					return json(
+						await ops.createAgent(anima, {
+							orgId: args.org_id,
+							name: args.name,
+							slug: args.slug,
+						}),
+					);
 				},
 			}),
 
@@ -38,8 +62,7 @@ export const animaPlugin: Plugin = async (ctx) => {
 					limit: tool.schema.number().optional().describe("Max agents to return"),
 				},
 				async execute(args) {
-					const agents = await anima.agents.list({ limit: args.limit });
-					return JSON.stringify(agents, null, 2);
+					return json(await ops.listAgents(anima, { limit: args.limit }));
 				},
 			}),
 
@@ -53,13 +76,14 @@ export const animaPlugin: Plugin = async (ctx) => {
 					body: tool.schema.string().describe("Email body (plain text or HTML)"),
 				},
 				async execute(args) {
-					const result = await anima.messages.sendEmail({
-						agentId: args.agent_id,
-						to: args.to.split(",").map((e) => e.trim()),
-						subject: args.subject,
-						body: args.body,
-					});
-					return JSON.stringify(result, null, 2);
+					return json(
+						await ops.sendEmail(anima, {
+							agentId: args.agent_id,
+							to: args.to.split(",").map((e) => e.trim()),
+							subject: args.subject,
+							body: args.body,
+						}),
+					);
 				},
 			}),
 
@@ -70,11 +94,19 @@ export const animaPlugin: Plugin = async (ctx) => {
 					limit: tool.schema.number().optional().describe("Max messages to return"),
 				},
 				async execute(args) {
-					const messages = await anima.messages.list({
-						agentId: args.agent_id,
-						limit: args.limit,
-					});
-					return JSON.stringify(messages, null, 2);
+					return json(
+						await ops.listMessages(anima, { agentId: args.agent_id, limit: args.limit }),
+					);
+				},
+			}),
+
+			get_message: tool({
+				description: "Get a specific message by ID",
+				args: {
+					message_id: tool.schema.string().describe("The message ID to retrieve"),
+				},
+				async execute(args) {
+					return json(await ops.getMessage(anima, { messageId: args.message_id }));
 				},
 			}),
 
@@ -86,12 +118,13 @@ export const animaPlugin: Plugin = async (ctx) => {
 					limit: tool.schema.number().optional().describe("Max results"),
 				},
 				async execute(args) {
-					const results = await anima.messages.search({
-						agentId: args.agent_id,
-						query: args.query,
-						limit: args.limit,
-					});
-					return JSON.stringify(results, null, 2);
+					return json(
+						await ops.searchMessages(anima, {
+							agentId: args.agent_id,
+							query: args.query,
+							limit: args.limit,
+						}),
+					);
 				},
 			}),
 
@@ -102,8 +135,7 @@ export const animaPlugin: Plugin = async (ctx) => {
 					agent_id: tool.schema.string().describe("Agent to provision vault for"),
 				},
 				async execute(args) {
-					const vault = await anima.vault.provision({ agentId: args.agent_id });
-					return JSON.stringify(vault, null, 2);
+					return json(await ops.provisionVault(anima, { agentId: args.agent_id }));
 				},
 			}),
 
@@ -119,16 +151,17 @@ export const animaPlugin: Plugin = async (ctx) => {
 					notes: tool.schema.string().optional().describe("Free-form notes"),
 				},
 				async execute(args) {
-					const cred = await anima.vault.storeCredential({
-						agentId: args.agent_id,
-						name: args.name,
-						type: args.type,
-						username: args.username,
-						password: args.password,
-						uris: args.uris?.split(",").map((u) => u.trim()),
-						notes: args.notes,
-					});
-					return JSON.stringify(cred, null, 2);
+					return json(
+						await ops.storeCredential(anima, {
+							agentId: args.agent_id,
+							name: args.name,
+							type: args.type,
+							username: args.username,
+							password: args.password,
+							uris: args.uris?.split(",").map((u) => u.trim()),
+							notes: args.notes,
+						}),
+					);
 				},
 			}),
 
@@ -139,8 +172,12 @@ export const animaPlugin: Plugin = async (ctx) => {
 					credential_id: tool.schema.string().describe("Credential ID"),
 				},
 				async execute(args) {
-					const cred = await anima.vault.getCredential(args.agent_id, args.credential_id);
-					return JSON.stringify(cred, null, 2);
+					return json(
+						await ops.getCredential(anima, {
+							credentialId: args.credential_id,
+							agentId: args.agent_id,
+						}),
+					);
 				},
 			}),
 
@@ -150,8 +187,7 @@ export const animaPlugin: Plugin = async (ctx) => {
 					agent_id: tool.schema.string().describe("Agent whose vault to list"),
 				},
 				async execute(args) {
-					const creds = await anima.vault.listCredentials({ agentId: args.agent_id });
-					return JSON.stringify(creds, null, 2);
+					return json(await ops.listCredentials(anima, { agentId: args.agent_id }));
 				},
 			}),
 
@@ -161,20 +197,28 @@ export const animaPlugin: Plugin = async (ctx) => {
 					length: tool.schema.number().optional().describe("Password length (default 20)"),
 				},
 				async execute(args) {
-					const result = await anima.vault.generatePassword({ length: args.length });
-					return JSON.stringify(result, null, 2);
+					return json(await ops.generatePassword(anima, { length: args.length }));
 				},
 			}),
 
 			// --- Phone / SMS ---
 			provision_phone: tool({
-				description: "Provision a phone number for an agent",
+				description:
+					"Provision a phone number for an agent. You cannot request a specific " +
+					"number — the carrier allocates one matching the area/country code.",
 				args: {
 					agent_id: tool.schema.string().describe("Agent to provision phone for"),
+					area_code: tool.schema.string().optional().describe("Preferred area code, e.g. '415'"),
+					country_code: tool.schema.string().optional().describe("ISO country code, e.g. 'US'"),
 				},
 				async execute(args) {
-					const phone = await anima.phones.provision({ agentId: args.agent_id });
-					return JSON.stringify(phone, null, 2);
+					return json(
+						await ops.provisionPhone(anima, {
+							agentId: args.agent_id,
+							areaCode: args.area_code,
+							countryCode: args.country_code,
+						}),
+					);
 				},
 			}),
 
@@ -186,12 +230,13 @@ export const animaPlugin: Plugin = async (ctx) => {
 					body: tool.schema.string().describe("SMS text"),
 				},
 				async execute(args) {
-					const result = await anima.phones.sendSms({
-						agentId: args.agent_id,
-						to: args.to,
-						body: args.body,
-					});
-					return JSON.stringify(result, null, 2);
+					return json(
+						await ops.sendSms(anima, {
+							agentId: args.agent_id,
+							to: args.to,
+							body: args.body,
+						}),
+					);
 				},
 			}),
 
@@ -201,8 +246,7 @@ export const animaPlugin: Plugin = async (ctx) => {
 					agent_id: tool.schema.string().describe("Agent whose phones to list"),
 				},
 				async execute(args) {
-					const phones = await anima.phones.list({ agentId: args.agent_id });
-					return JSON.stringify(phones, null, 2);
+					return json(await ops.listPhones(anima, { agentId: args.agent_id }));
 				},
 			}),
 
@@ -221,18 +265,19 @@ export const animaPlugin: Plugin = async (ctx) => {
 					label: tool.schema.string().optional().describe("Optional label"),
 				},
 				async execute(args) {
-					const address = await anima.addresses.create({
-						agentId: args.agent_id,
-						type: args.type,
-						street1: args.street1,
-						street2: args.street2,
-						city: args.city,
-						state: args.state,
-						postalCode: args.postal_code,
-						country: args.country,
-						label: args.label,
-					});
-					return JSON.stringify(address, null, 2);
+					return json(
+						await ops.createAddress(anima, {
+							agentId: args.agent_id,
+							type: args.type,
+							street1: args.street1,
+							street2: args.street2,
+							city: args.city,
+							state: args.state,
+							postalCode: args.postal_code,
+							country: args.country,
+							label: args.label,
+						}),
+					);
 				},
 			}),
 
@@ -243,11 +288,9 @@ export const animaPlugin: Plugin = async (ctx) => {
 					type: tool.schema.enum(["BILLING", "SHIPPING", "MAILING", "REGISTERED"]).optional().describe("Filter by type"),
 				},
 				async execute(args) {
-					const addresses = await anima.addresses.list({
-						agentId: args.agent_id,
-						type: args.type,
-					});
-					return JSON.stringify(addresses, null, 2);
+					return json(
+						await ops.listAddresses(anima, { agentId: args.agent_id, type: args.type }),
+					);
 				},
 			}),
 
@@ -258,10 +301,12 @@ export const animaPlugin: Plugin = async (ctx) => {
 					address_id: tool.schema.string().describe("Address ID to validate"),
 				},
 				async execute(args) {
-					const result = await anima.addresses.validate(args.address_id, {
-						agentId: args.agent_id,
-					});
-					return JSON.stringify(result, null, 2);
+					return json(
+						await ops.validateAddress(anima, {
+							agentId: args.agent_id,
+							addressId: args.address_id,
+						}),
+					);
 				},
 			}),
 		},

@@ -1,11 +1,11 @@
-# anima-toolkit-openai
+# anima-labs-toolkit-openai
 
 Anima tools for the [OpenAI Agents SDK](https://github.com/openai/openai-agents-python). Gives your agents the ability to send emails, manage inboxes, and search messages.
 
 ## Installation
 
 ```bash
-pip install anima-toolkit-openai
+pip install anima-labs-toolkit-openai
 ```
 
 ## Quick Start
