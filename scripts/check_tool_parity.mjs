@@ -5,6 +5,10 @@
  * codex shipped 16 tools while the others shipped 17 for exactly as long as
  * nothing compared them: it has no SDK calls, so neither tsc nor the SDK
  * contract check can see a missing tool. Only cross-package comparison can.
+ *
+ * node/langchain is deliberately excluded. It is a focused email-only surface
+ * (4 tools), not the unified surface these three share, so comparing it here
+ * would report a difference that is the whole point of that package.
  */
 import { readFileSync } from "node:fs";
 
