@@ -1,4 +1,6 @@
-import type { AgentOutput, MessageOutput } from "@anima-labs/sdk";
+import type { MessageOutput } from "@anima-labs/sdk";
+
+import { agentPayload as buildAgent, emailIdentity, messagePayload } from "../fixtures/anima-payloads";
 /**
  * CI gate: runs examples/quickstart.ts unchanged against a mock Anima API.
  *
@@ -23,58 +25,32 @@ let sentSubject: string | undefined;
 let sentBody: string | undefined;
 let outboxPolls = 0;
 
-function agentPayload(): AgentOutput {
-	const now = new Date().toISOString();
-	return {
+function agentPayload() {
+	return buildAgent({
 		id: AGENT_ID,
-		orgId: "org_mock",
 		name: "Quickstart Agent",
 		slug: "quickstart-agent",
-		status: "ACTIVE",
+		orgId: "org_mock",
 		apiKeyPrefix: "ak_mock",
-		metadata: {},
-		emailIdentities: [
-			{
-				id: "ei_1",
-				email: OWN_ADDRESS,
-				domain: "agents.useanima.sh",
-				localPart: "quickstart",
-				isPrimary: true,
-				verified: true,
-				createdAt: now,
-			},
-		],
-		phoneIdentities: [],
-		createdAt: now,
-		updatedAt: now,
-	};
+		emailIdentities: [emailIdentity({ email: OWN_ADDRESS, localPart: "quickstart" })],
+	});
 }
 
 function message(overrides: Partial<MessageOutput>): MessageOutput {
-	return {
+	const now = new Date().toISOString();
+	return messagePayload({
 		id: "msg_out_1",
 		agentId: AGENT_ID,
-		channel: "EMAIL",
-		direction: "OUTBOUND",
-		status: "SENT",
 		fromAddress: OWN_ADDRESS,
 		toAddress: RECIPIENT,
 		subject: sentSubject ?? null,
 		body: sentBody ?? "",
-		bodyHtml: null,
-		headers: null,
-		metadata: null,
-		labels: [],
 		threadId: "msg_out_1",
-		inReplyTo: null,
-		externalId: null,
-		sentAt: new Date().toISOString(),
-		receivedAt: null,
-		attachments: [],
-		createdAt: new Date().toISOString(),
-		updatedAt: new Date().toISOString(),
+		sentAt: now,
+		createdAt: now,
+		updatedAt: now,
 		...overrides,
-	};
+	});
 }
 
 const server = Bun.serve({

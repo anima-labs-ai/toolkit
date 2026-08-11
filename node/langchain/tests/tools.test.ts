@@ -6,9 +6,9 @@
  * path, auth, or mapping breaks, no matter how it breaks.
  */
 
-import type { AgentOutput, MessageOutput } from "@anima-labs/sdk";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
+import { agentPayload as buildAgent, messagePayload } from "../fixtures/anima-payloads";
 import { createAnimaTools } from "../src/index";
 
 interface RecordedRequest {
@@ -22,56 +22,8 @@ interface RecordedRequest {
 const AGENT_ID = "agent_test_123";
 const API_KEY = "ak_test_key";
 
-const agentPayload: AgentOutput = {
-	id: AGENT_ID,
-	orgId: "org_1",
-	name: "Test Agent",
-	slug: "test-agent",
-	status: "ACTIVE",
-	apiKeyPrefix: "ak_test",
-	metadata: {},
-	emailIdentities: [
-		{
-			id: "ei_1",
-			email: "test-agent@agents.useanima.sh",
-			domain: "agents.useanima.sh",
-			localPart: "test-agent",
-			isPrimary: true,
-			verified: true,
-			createdAt: "2026-07-01T00:00:00.000Z",
-		},
-	],
-	phoneIdentities: [],
-	createdAt: "2026-07-01T00:00:00.000Z",
-	updatedAt: "2026-07-01T00:00:00.000Z",
-};
+const agentPayload = buildAgent({ id: AGENT_ID });
 
-function messagePayload(overrides: Partial<MessageOutput> = {}): MessageOutput {
-	return {
-		id: "msg_1",
-		agentId: AGENT_ID,
-		channel: "EMAIL",
-		direction: "OUTBOUND",
-		status: "SENT",
-		fromAddress: "test-agent@agents.useanima.sh",
-		toAddress: "someone@example.com",
-		subject: "Hello",
-		body: "Body text",
-		bodyHtml: null,
-		headers: null,
-		metadata: null,
-		labels: [],
-		threadId: "msg_1",
-		inReplyTo: null,
-		externalId: null,
-		sentAt: "2026-07-16T00:00:00.000Z",
-		receivedAt: null,
-		attachments: [],
-		createdAt: "2026-07-16T00:00:00.000Z",
-		updatedAt: "2026-07-16T00:00:00.000Z",
-		...overrides,
-	};
-}
 
 let server: ReturnType<typeof Bun.serve>;
 let baseUrl: string;

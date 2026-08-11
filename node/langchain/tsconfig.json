@@ -13,6 +13,6 @@
 			"@anima-labs/toolkit-langchain": ["./src/index.ts"]
 		}
 	},
-	"include": ["src", "tests", "examples"],
+	"include": ["src", "tests", "examples", "fixtures"],
 	"exclude": ["node_modules", "dist"]
 }
