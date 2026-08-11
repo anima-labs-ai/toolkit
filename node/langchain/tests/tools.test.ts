@@ -6,6 +6,7 @@
  * path, auth, or mapping breaks, no matter how it breaks.
  */
 
+import type { AgentOutput, MessageOutput } from "@anima-labs/sdk";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { createAnimaTools } from "../src/index";
@@ -21,7 +22,7 @@ interface RecordedRequest {
 const AGENT_ID = "agent_test_123";
 const API_KEY = "ak_test_key";
 
-const agentPayload = {
+const agentPayload: AgentOutput = {
 	id: AGENT_ID,
 	orgId: "org_1",
 	name: "Test Agent",
@@ -45,7 +46,7 @@ const agentPayload = {
 	updatedAt: "2026-07-01T00:00:00.000Z",
 };
 
-function messagePayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function messagePayload(overrides: Partial<MessageOutput> = {}): MessageOutput {
 	return {
 		id: "msg_1",
 		agentId: AGENT_ID,
@@ -59,6 +60,7 @@ function messagePayload(overrides: Record<string, unknown> = {}): Record<string,
 		bodyHtml: null,
 		headers: null,
 		metadata: null,
+		labels: [],
 		threadId: "msg_1",
 		inReplyTo: null,
 		externalId: null,
@@ -125,7 +127,7 @@ beforeAll(() => {
 						messagePayload({
 							id: "msg_inbound_1",
 							direction: "INBOUND",
-							status: "RECEIVED",
+							status: "DELIVERED",
 							fromAddress: "sender@example.com",
 							toAddress: "test-agent@agents.useanima.sh",
 							subject: "Re: Hello",
